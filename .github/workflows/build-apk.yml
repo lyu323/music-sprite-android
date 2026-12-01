@@ -75,7 +75,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -f build.log ]; then
-            PAYLOAD=$(tail -150 build.log | jq -Rs '{title: "自动构建失败日志", body: .}')
+            {
+              echo "=== 编译错误 ==="
+              grep -nE "^e: |error:|FAILURE:|What went wrong|Execution failed|^> Task .* FAILED|^Caused by:" build.log | head -120
+              echo ""
+              echo "=== 日志尾部 ==="
+              tail -60 build.log
+            } > diag.txt
+            PAYLOAD=$(jq -Rs '{title: "自动构建失败日志", body: .}' < diag.txt)
           else
             PAYLOAD='{"title":"自动构建失败日志","body":"未生成 build.log，请查看 Actions 页面"}'
           fi
