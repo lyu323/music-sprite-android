@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   build:
@@ -16,23 +17,45 @@ jobs:
         uses: actions/checkout@v4
 
       - name: 准备 JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: 准备 Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: 安装 platform 34 / build-tools
+      - name: 定位 Android SDK（使用 runner 预装，避免额外 action）
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK 路径: $SDK"
+          ls -la "$SDK" || true
+          printf 'sdk.dir=%s\n' "$SDK" > local.properties
+          echo "SDK=$SDK" >> "$GITHUB_ENV"
+          find "$SDK" -maxdepth 5 -name sdkmanager -type f 2>/dev/null | head -5 || true
+          ls "$SDK/platforms" 2>/dev/null || true
+          ls "$SDK/build-tools" 2>/dev/null || true
 
-      - name: 准备 Gradle 8.7 并补齐 Wrapper
-        uses: gradle/actions/setup-gradle@v3
+      - name: 确认 platform 34 / build-tools
+        run: |
+          SM=$(find "$SDK" -maxdepth 5 -name sdkmanager -type f 2>/dev/null | head -1)
+          if [ -n "$SM" ]; then
+            yes | "$SM" --licenses >/dev/null 2>&1 || true
+            "$SM" --install "platforms;android-34" "build-tools;34.0.0" "platform-tools" || true
+          fi
+          test -d "$SDK/platforms/android-34" || { echo "缺少 android-34 平台"; exit 1; }
+          echo "SDK 就绪"
+
+      - name: 准备 Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+
+      - name: 确保 gradle 可执行文件
+        run: |
+          if ! command -v gradle >/dev/null 2>&1; then
+            curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+            unzip -q gradle.zip
+            echo "$PWD/gradle-8.7/bin" >> "$GITHUB_PATH"
+          fi
+          gradle --version | head -12
 
       - name: 生成 gradle-wrapper.jar（仓库不携带二进制）
         run: |
@@ -42,7 +65,26 @@ jobs:
           chmod +x gradlew
 
       - name: 编译 Debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: 失败时把日志发成 Issue，便于远程排错
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f build.log ]; then
+            PAYLOAD=$(tail -150 build.log | jq -Rs '{title: "自动构建失败日志", body: .}')
+          else
+            PAYLOAD='{"title":"自动构建失败日志","body":"未生成 build.log，请查看 Actions 页面"}'
+          fi
+          curl -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "https://api.github.com/repos/${{ github.repository }}/issues" >/dev/null || true
 
       - name: 重命名为「音乐精灵.apk」
         run: cp app/build/outputs/apk/debug/app-debug.apk 音乐精灵.apk
@@ -59,21 +101,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v1.0.${{ github.run_number }}
         run: |
-          python3 - <<'PY'
-          import json, os
-          tag = os.environ['TAG']
-          body = (
-              "桌面音乐精灵 · 自动构建\n\n"
-              "立绘桌宠（PNG 序列帧 + 换装）+ 真实播放器歌词 + "
-              "LRCLIB/网易云双源在线歌词 + Canvas 粒子特效。\n\n"
-              "安装：下载 `音乐精灵.apk`，传到 Android 手机直接安装（debug 签名）。\n"
-              "首次使用按 App 内 4 步授权：悬浮窗 → 通知使用权 → 通知权限 → 启动精灵。"
-          )
-          with open('release.json', 'w', encoding='utf-8') as f:
-              json.dump({'tag_name': tag, 'name': '音乐精灵 ' + tag,
-                         'body': body, 'draft': False, 'prerelease': False},
-                        f, ensure_ascii=False)
-          PY
+          python3 -c "import json,os;print(json.dumps({'tag_name':os.environ['TAG'],'name':'音乐精灵 '+os.environ['TAG'],'body':'桌面音乐精灵 · 自动构建\n\n立绘桌宠（PNG 序列帧 + 换装）+ 真实播放器歌词 + LRCLIB/网易云双源在线歌词 + Canvas 粒子特效。\n\n下载 音乐精灵.apk，传到 Android 手机直接安装（debug 签名）。首次使用按 App 内 4 步授权：悬浮窗 → 通知使用权 → 通知权限 → 启动精灵。','draft':False,'prerelease':False},ensure_ascii=False))" > release.json
           RESP=$(curl -sS -X POST \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
@@ -88,6 +116,5 @@ jobs:
             --data-binary @音乐精灵.apk \
             "$UPLOAD?name=%E9%9F%B3%E4%B9%90%E7%B2%BE%E7%81%B5.apk" > /dev/null
           URL="https://github.com/${{ github.repository }}/releases/download/$TAG/%E9%9F%B3%E4%B9%90%E7%B2%BE%E7%81%B5.apk"
-          echo "### ✅ APK 下载链接" >> $GITHUB_STEP_SUMMARY
-          echo "$URL" >> $GITHUB_STEP_SUMMARY
-          echo "APK_URL=$URL" >> $GITHUB_ENV
+          echo "### ✅ APK 下载链接" >> "$GITHUB_STEP_SUMMARY"
+          echo "$URL" >> "$GITHUB_STEP_SUMMARY"
