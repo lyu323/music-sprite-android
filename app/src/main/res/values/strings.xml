@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">音乐精灵</string>
+    <string name="channel_name">精灵常驻</string>
+    <string name="channel_desc">桌宠悬浮窗的常驻通知，用于保持服务运行</string>
+    <string name="notif_title">音乐精灵陪伴中</string>
+    <string name="notif_text">点按返回设置 · 可关闭精灵</string>
+    <string name="notif_action_close">关闭精灵</string>
+</resources>

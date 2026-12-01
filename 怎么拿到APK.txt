@@ -1,0 +1,26 @@
+怎么拿到能装的 APK
+====================
+
+本仓库由 GitHub Actions 自动编译，APK 发布在仓库的 Releases 里，
+是永久公开链接，不用登录、不用等 Artifact 过期。
+
+方式 1 · 直接下载（最省事）
+  打开本仓库 → 右侧 Releases → 最新版 → 下载「音乐精灵.apk」
+  传到 Android 手机，点安装即可（debug 签名，可直接装）
+
+方式 2 · 自己重新出一版
+  Actions 页 → 「构建音乐精灵 APK」→ Run workflow
+  跑完会自动新建一个 Release，里面带新的 音乐精灵.apk
+
+方式 3 · 本机编译
+  装 Android Studio（JDK 17 + SDK 34）→ File → Open 选本目录
+  → Build → Build APK(s)
+  产物：app/build/outputs/apk/debug/app-debug.apk
+
+源码仓库里不放编译产物，APK 一律由 Actions 产出，避免塞不可信的二进制。
+
+装完按 App 里 4 步授权：悬浮窗 → 通知使用权 → 通知权限 → 启动精灵，
+再放首歌，歌词会自动从 LRCLIB / 网易云双源拉取（设置页可切换优先源，
+也可一键关成纯离线）。
+
+细节看 README.md。
