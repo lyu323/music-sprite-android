@@ -26,12 +26,9 @@ jobs:
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "SDK 路径: $SDK"
-          ls -la "$SDK" || true
           printf 'sdk.dir=%s\n' "$SDK" > local.properties
           echo "SDK=$SDK" >> "$GITHUB_ENV"
-          find "$SDK" -maxdepth 5 -name sdkmanager -type f 2>/dev/null | head -5 || true
           ls "$SDK/platforms" 2>/dev/null || true
-          ls "$SDK/build-tools" 2>/dev/null || true
 
       - name: 确认 platform 34 / build-tools
         run: |
@@ -103,25 +100,51 @@ jobs:
           path: 音乐精灵.apk
           if-no-files-found: error
 
+      - name: 把 APK 提交进仓库 dist/（用户可直接下载文件）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, urllib.request
+          repo = os.environ['GITHUB_REPOSITORY']
+          token = os.environ['GH_TOKEN']
+          data = open('音乐精灵.apk', 'rb').read()
+          content = base64.b64encode(data).decode()
+          base = 'https://api.github.com/repos/%s/contents/dist/%%E9%%9F%%B3%%E4%%B9%%90%%E7%%B2%%BE%%E7%%81%%B5.apk' % repo
+          sha = None
+          try:
+              req = urllib.request.Request(base, headers={'Authorization': 'Bearer ' + token,
+                                                          'User-Agent': 'MusicSprite-CI'})
+              sha = json.load(urllib.request.urlopen(req, timeout=20)).get('sha')
+          except Exception:
+              pass
+          payload = {'message': 'CI: 发布 音乐精灵.apk [skip ci]',
+                     'content': content, 'branch': 'main'}
+          if sha:
+              payload['sha'] = sha
+          req = urllib.request.Request(
+              base, data=json.dumps(payload).encode(), method='PUT',
+              headers={'Authorization': 'Bearer ' + token,
+                       'Accept': 'application/vnd.github+json',
+                       'Content-Type': 'application/json',
+                       'User-Agent': 'MusicSprite-CI'})
+          with urllib.request.urlopen(req, timeout=120) as r:
+              print('上传仓库文件:', r.status)
+          PY
+
       - name: 发布 Release（生成永久公开下载链接）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v1.0.${{ github.run_number }}
         run: |
-          python3 -c "import json,os;print(json.dumps({'tag_name':os.environ['TAG'],'name':'音乐精灵 '+os.environ['TAG'],'body':'桌面音乐精灵 · 自动构建\n\n立绘桌宠（PNG 序列帧 + 换装）+ 真实播放器歌词 + LRCLIB/网易云双源在线歌词 + Canvas 粒子特效。\n\n下载 音乐精灵.apk，传到 Android 手机直接安装（debug 签名）。首次使用按 App 内 4 步授权：悬浮窗 → 通知使用权 → 通知权限 → 启动精灵。','draft':False,'prerelease':False},ensure_ascii=False))" > release.json
-          RESP=$(curl -sS -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -H "Content-Type: application/json" \
-            --data-binary @release.json \
-            "https://api.github.com/repos/${{ github.repository }}/releases")
-          UPLOAD=$(echo "$RESP" | python3 -c "import sys,json;print(json.load(sys.stdin).get('upload_url','').split('{')[0])")
-          test -n "$UPLOAD" || { echo "创建 Release 失败: $RESP"; exit 1; }
-          curl -sS --fail -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            --data-binary @音乐精灵.apk \
-            "$UPLOAD?name=%E9%9F%B3%E4%B9%90%E7%B2%BE%E7%81%B5.apk" > /dev/null
-          URL="https://github.com/${{ github.repository }}/releases/download/$TAG/%E9%9F%B3%E4%B9%90%E7%B2%BE%E7%81%B5.apk"
+          gh release create "$TAG" 音乐精灵.apk \
+            --repo "${{ github.repository }}" \
+            --title "音乐精灵 $TAG" \
+            --notes "桌面音乐精灵 · 自动构建
+
+          立绘桌宠（PNG 序列帧 + 换装）+ 真实播放器歌词 + LRCLIB/网易云双源在线歌词 + Canvas 粒子特效。
+
+          下载 音乐精灵.apk，传到 Android 手机直接安装（debug 签名）。首次使用按 App 内 4 步授权：悬浮窗 → 通知使用权 → 通知权限 → 启动精灵。"
+          URL="https://github.com/${{ github.repository }}/releases/latest/download/音乐精灵.apk"
           echo "### ✅ APK 下载链接" >> "$GITHUB_STEP_SUMMARY"
           echo "$URL" >> "$GITHUB_STEP_SUMMARY"
