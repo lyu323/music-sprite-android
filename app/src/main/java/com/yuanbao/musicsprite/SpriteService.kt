@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.graphics.Icon
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
@@ -126,8 +125,10 @@ class SpriteService : Service(), SpriteView.Callback {
             this, 1, Intent(this, SpriteService::class.java).setAction(ACTION_CLOSE),
             PendingIntent.FLAG_IMMUTABLE
         )
-        val icon = Icon.createWithResource(this, R.drawable.ic_stat)
-        val action = Notification.Action.Builder(icon, getString(R.string.notif_action_close), close).build()
+        @Suppress("DEPRECATION")
+        val action = Notification.Action.Builder(
+            R.drawable.ic_stat, getString(R.string.notif_action_close), close
+        ).build()
 
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat)
@@ -147,7 +148,7 @@ class SpriteService : Service(), SpriteView.Callback {
         sprite?.let { v -> runCatching { wm.removeViewImmediate(v) } }
         sprite = null
         lp = null
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopForeground(Service.STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 

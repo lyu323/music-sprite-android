@@ -12,6 +12,9 @@ import java.net.URLEncoder
 import java.util.Collections
 import java.util.concurrent.Executors
 
+/** Kotlin 不支持嵌套 typealias，必须放在顶层 */
+typealias LyricsResult = (LrcDocument?, String) -> Unit
+
 /**
  * 在线歌词：双源自动切换
  *   A. LRCLIB       https://lrclib.net      国际曲库、标准 syncedLyrics
@@ -35,8 +38,6 @@ object OnlineLyrics {
     const val SRC_NETEASE = 1
 
     /** 回调：(解析好的歌词 / null, 来源描述) —— 一定在主线程 */
-    typealias Result = (LrcDocument?, String) -> Unit
-
     private val executor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "online-lyrics").apply { isDaemon = true }
     }
@@ -79,7 +80,7 @@ object OnlineLyrics {
      * 解析歌词。可能回调两次：先给「正在搜索」占位，联网结束后再给最终结果。
      * 切歌时通过 req 序号丢弃过期回调，避免串词。
      */
-    fun resolve(ctx: Context, title: String, artist: String, onResult: Result) {
+    fun resolve(ctx: Context, title: String, artist: String, onResult: LyricsResult) {
         if (title.isBlank()) {
             main.post { onResult(null, "等待播放") }
             return
