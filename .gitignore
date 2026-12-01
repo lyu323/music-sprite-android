@@ -8,3 +8,7 @@ captures/
 .externalNativeBuild
 .cxx
 .DS_Store
+
+# 编译产物由 Actions 经 API 更新，本地不重复提交
+/dist/*.apk
+/*.apk

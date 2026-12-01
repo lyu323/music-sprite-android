@@ -1,26 +1,36 @@
-怎么拿到能装的 APK
-====================
+音乐精灵 · APK 下载（已经编译好了，真包）
+==========================================
 
-本仓库由 GitHub Actions 自动编译，APK 发布在仓库的 Releases 里，
-是永久公开链接，不用登录、不用等 Artifact 过期。
+仓库：https://github.com/lyu323/music-sprite-android
 
-方式 1 · 直接下载（最省事）
-  打开本仓库 → 右侧 Releases → 最新版 → 下载「音乐精灵.apk」
-  传到 Android 手机，点安装即可（debug 签名，可直接装）
+【直接下载，三选一】
+1. Release 页面（推荐）
+   https://github.com/lyu323/music-sprite-android/releases/latest
+   点开后下载附件 default.apk（GitHub 会把中文附件名归一成这个名字，
+   文件本身就是 音乐精灵.apk，不影响安装）
 
-方式 2 · 自己重新出一版
-  Actions 页 → 「构建音乐精灵 APK」→ Run workflow
-  跑完会自动新建一个 Release，里面带新的 音乐精灵.apk
+2. 仓库内 APK 直链（纯英文，浏览器/手机点开直接下）
+   https://raw.githubusercontent.com/lyu323/music-sprite-android/main/dist/MusicSprite.apk
 
-方式 3 · 本机编译
-  装 Android Studio（JDK 17 + SDK 34）→ File → Open 选本目录
-  → Build → Build APK(s)
-  产物：app/build/outputs/apk/debug/app-debug.apk
+3. 中文名文件页（点右上角 Download）
+   https://github.com/lyu323/music-sprite-android/blob/main/dist/音乐精灵.apk
 
-源码仓库里不放编译产物，APK 一律由 Actions 产出，避免塞不可信的二进制。
+【安装】
+把 apk 传到 Android 手机，点安装（debug 签名，可直接装）。
+打开 App 按 4 步授权：悬浮窗 → 通知使用权 → 通知权限 → 启动精灵。
+再放首歌，歌词自动从 LRCLIB / 网易云双源拉取，
+设置页可切换优先源，也可一键关成纯离线。
 
-装完按 App 里 4 步授权：悬浮窗 → 通知使用权 → 通知权限 → 启动精灵，
-再放首歌，歌词会自动从 LRCLIB / 网易云双源拉取（设置页可切换优先源，
-也可一键关成纯离线）。
+【重新出一版】
+Actions 页 → 构建音乐精灵 APK → Run workflow
+https://github.com/lyu323/music-sprite-android/actions
+跑完会自动更新 dist/ 里的 apk 并发布新 Release。
+
+【源码里有什么】
+立绘桌宠（3 套 × 14 张 PNG 序列帧 + 双击换装）
+真实播放器媒体会话读取 + LRC 逐句同步
+LRCLIB / 网易云双源在线歌词 + 本地缓存
+Canvas 音符/星星/光点粒子特效
+PC 版 PyQt5 原型在 desktop-legacy/，不参与 APK
 
 细节看 README.md。

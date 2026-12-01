@@ -4,11 +4,22 @@
 
 ---
 
-## 关于 APK
+## ✅ APK 已经编译好了（真包）
 
-本仓库的 GitHub Actions 会自动编译并在 **Releases** 里发布 `音乐精灵.apk`（真包、debug 签名、可直接安装）。仓库页面的 Releases 就是永久公开下载入口；每次 push 或手动 `Run workflow` 都会重新出一版。
+**仓库**：https://github.com/lyu323/music-sprite-android
 
-本地生成环境没有 Android SDK / JDK 17 / Gradle / 签名工具，外部依赖下载受限，所以**源码仓库里不放编译产物**，APK 一律由 Actions 产出，避免塞不可信的二进制。
+| 入口 | 链接 |
+|---|---|
+| Release 页面（推荐） | https://github.com/lyu323/music-sprite-android/releases/latest |
+| Release 直链 | https://github.com/lyu323/music-sprite-android/releases/download/v1.0.5/default.apk |
+| 仓库内 APK 直链（ASCII 名） | https://raw.githubusercontent.com/lyu323/music-sprite-android/main/dist/MusicSprite.apk |
+| 仓库内 APK（中文名，文件页） | https://github.com/lyu323/music-sprite-android/blob/main/dist/音乐精灵.apk |
+
+`dist/` 里的 APK 由 GitHub Actions 用 JDK 17 + Android SDK 34 + Gradle 8.7 编译产出，debug 签名，1.9 MB，已校验含 `classes.dex`、`AndroidManifest.xml` 与 42 张立绘序列帧。传到 Android 手机直接安装即可。
+
+每次 push 或手动 `Run workflow` 都会重新编译、更新 `dist/` 并发布新 Release。构建日志：https://github.com/lyu323/music-sprite-android/actions
+
+> Release 附件的中文名会被 GitHub 归一成 `default.apk`，这是平台行为，不影响安装；仓库 `dist/` 里保留了中文名副本。
 
 ---
 
@@ -144,6 +155,9 @@ MusicSpriteAndroid/                 ← 仓库根 = Gradle 工程根（可直接
 │   ├── assets/skins/skin{0,1,2}/    # 42 张立绘序列帧
 │   ├── assets/lrc/demo.lrc
 │   └── res/                         # 主题 / 图标 / 通知小图标
+├── dist/                            # ★ 已编译好的真 APK（Actions 自动更新）
+│   ├── 音乐精灵.apk
+│   └── MusicSprite.apk
 ├── desktop-legacy/                  # PC 版 PyQt5 原型（同仓库，不参与 APK）
 │   └── 桌面音乐精灵.py
 ├── tools/gen_assets.py              # 重新生成立绘素材
